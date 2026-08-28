@@ -18,6 +18,7 @@ module alu (
             oak::ALU_SLTU: result = oak::word_t'(operand1 < operand2);
             oak::ALU_SLT: result = oak::word_t'($signed(operand1) < $signed(operand2));
             oak::ALU_SRL: result = operand1 >> operand2[4:0];
+            oak::ALU_SLL: result = operand1 << operand2[4:0];
         endcase
     end
 endmodule

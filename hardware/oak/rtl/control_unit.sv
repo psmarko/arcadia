@@ -28,9 +28,17 @@ module control_unit (
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_SUB;
                     end
+                    {7'b0000000, 3'b001}: begin // SLL
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_SLL;
+                    end
                     {7'b0000000, 3'b010}: begin
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_SLT;
+                    end
+                    {7'b0000000, 3'b011}: begin // SLTU
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_SLTU;
                     end
                     {7'b0000000, 3'b111}: begin
                         control.reg_write = 1'b1;
@@ -44,6 +52,10 @@ module control_unit (
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_XOR;
                     end
+                    {7'b0000000, 3'b101}: begin // SRL
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_SRL;
+                    end
                     default: control.illegal_instruction = 1'b1;
                 endcase
             end
@@ -55,21 +67,45 @@ module control_unit (
                         control.alu_op = oak::ALU_ADD;
                         control.immediate_format = oak::IMM_I;
                     end
+                    3'b001: begin // SLLI
+                        case (funct7)
+                            7'b0000000: begin
+                                control.reg_write = 1'b1;
+                                control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                                control.alu_op = oak::ALU_SLL;
+                                control.immediate_format = oak::IMM_I;
+                            end
+                            default: control.illegal_instruction = 1'b1;
+                        endcase
+                    end
                     3'b011: begin // SLTIU
                         control.reg_write = 1'b1;
                         control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
                         control.alu_op = oak::ALU_SLTU;
                         control.immediate_format = oak::IMM_I;
                     end
+                    3'b100: begin // XORI
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.alu_op = oak::ALU_XOR;
+                        control.immediate_format = oak::IMM_I;
+                    end
                     3'b101: begin // SRLI
-                        if (funct7 == 7'b0000000) begin
-                            control.reg_write = 1'b1;
-                            control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
-                            control.alu_op = oak::ALU_SRL;
-                            control.immediate_format = oak::IMM_I;
-                        end else begin
-                            control.illegal_instruction = 1'b1;
-                        end
+                        case (funct7)
+                            7'b0000000: begin
+                                control.reg_write = 1'b1;
+                                control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                                control.alu_op = oak::ALU_SRL;
+                                control.immediate_format = oak::IMM_I;
+                            end
+                            default: control.illegal_instruction = 1'b1;
+                        endcase
+                    end
+                    3'b110: begin // ORI
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.alu_op = oak::ALU_OR;
+                        control.immediate_format = oak::IMM_I;
                     end
                     3'b111: begin // ANDI
                         control.reg_write = 1'b1;

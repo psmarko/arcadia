@@ -13,7 +13,8 @@ package oak;
         ALU_XOR = 4'b0100,
         ALU_SLTU = 4'b0101,
         ALU_SLT = 4'b0110,
-        ALU_SRL = 4'b0111
+        ALU_SRL = 4'b0111,
+        ALU_SLL = 4'b1000
     } alu_op_t;
 
     typedef enum logic [1:0] {
