@@ -15,19 +15,23 @@ static RICK: &str = "Adidas Rick\n";
 pub fn supreme_jerry() {
     ego::uart::put_str(RICK);
 
-    if fibbonacci(25) == 75025 {
+    let n = fibonacci(25);
+    ego::uart::put_u32(n as u32);
+    ego::uart::put_str("\n");
+
+    if n == 75025 {
         ego::sim::exit(0);
     }
 
     ego::sim::exit(1);
 }
 
-pub fn fibbonacci(n: i32) -> i32 {
+pub fn fibonacci(n: u32) -> u32 {
     if n <= 1 {
         return n;
     }
 
-    return fibbonacci(n - 1) + fibbonacci(n - 2);
+    fibonacci(n - 1) + fibonacci(n - 2)
 }
 
 #[panic_handler]

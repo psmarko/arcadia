@@ -29,7 +29,7 @@ module program_counter (
                 oak::PC_NEXT: pc <= pc + oak::INSTRUCTION_BYTES;
                 oak::PC_JREL: pc <= instruction_pc + imm;
                 oak::PC_JABS: pc <= (rs1 + imm) & ~oak::word_t'(1);
-                oak::PC_BRANCH: pc <= instruction_pc + (branch_taken ? imm : oak::INSTRUCTION_BYTES);
+                oak::PC_BRANCH: pc <= branch_taken ? instruction_pc + imm : pc + oak::INSTRUCTION_BYTES;
             endcase
         end
     end
