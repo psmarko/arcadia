@@ -1,9 +1,23 @@
 use std::{fs, io, path::Path};
 
-use oak_verilator::{DataRequest, Model};
+use oak_verilator::{DataRequest, Instruction, Model};
 
 pub const UART_TX_ADDRESS: u32 = 0x1000_0000;
 pub const SIM_EXIT_ADDRESS: u32 = 0x1100_0000;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DataAccessTrace {
+    Read { address: u32, data: u32 },
+    ReadByte { address: u32, data: u8 },
+    Write { address: u32, data: u32 },
+    WriteByte { address: u32, data: u8 },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Retirement {
+    pub instruction: Instruction,
+    pub data_access: Option<DataAccessTrace>,
+}
 
 pub trait InstructionMemory {
     fn read_instruction(&self, address: u32) -> io::Result<Option<u32>>;
@@ -273,6 +287,7 @@ impl<D: DataMemory> DataMemory for AddressSpace<D> {
 pub struct Platform<I, D> {
     instruction_memory: I,
     data_memory: D,
+    pending_data_access: Option<DataAccessTrace>,
 }
 
 impl<I: InstructionMemory, D: DataMemory> Platform<I, D> {
@@ -280,6 +295,7 @@ impl<I: InstructionMemory, D: DataMemory> Platform<I, D> {
         Self {
             instruction_memory,
             data_memory,
+            pending_data_access: None,
         }
     }
 
@@ -292,6 +308,10 @@ impl<I: InstructionMemory, D: DataMemory> Platform<I, D> {
     }
 
     pub fn cycle(&mut self, model: &mut Model) -> io::Result<()> {
+        self.cycle_with_retirement(model).map(drop)
+    }
+
+    pub fn cycle_with_retirement(&mut self, model: &mut Model) -> io::Result<Option<Retirement>> {
         model.clock(false);
 
         let response = model
@@ -301,22 +321,51 @@ impl<I: InstructionMemory, D: DataMemory> Platform<I, D> {
             .flatten();
         model.set_instruction_response(response);
 
-        let data_response = match model.data_request() {
-            Some(DataRequest::Read { address }) => self.data_memory.read_word(address)?,
+        let instruction = model.instruction();
+        let data_request = model.data_request();
+        let (data_response, data_access) = match data_request {
+            Some(DataRequest::Read { address }) => {
+                let data = self.data_memory.read_word(address)?;
+                (
+                    data,
+                    data.map(|data| DataAccessTrace::Read { address, data }),
+                )
+            }
             Some(DataRequest::ReadByte { address }) => {
-                self.data_memory.read_byte(address)?.map(u32::from)
+                let data = self.data_memory.read_byte(address)?;
+                (
+                    data.map(u32::from),
+                    data.map(|data| DataAccessTrace::ReadByte { address, data }),
+                )
             }
             Some(DataRequest::Write { address, data }) => {
                 let written = self.data_memory.write_word(address, data)?;
-                written.then_some(0)
+                (
+                    written.then_some(0),
+                    written.then_some(DataAccessTrace::Write { address, data }),
+                )
             }
             Some(DataRequest::WriteByte { address, data }) => {
                 let written = self.data_memory.write_byte(address, data)?;
-                written.then_some(0)
+                (
+                    written.then_some(0),
+                    written.then_some(DataAccessTrace::WriteByte { address, data }),
+                )
             }
-            None => None,
+            None => (None, None),
         };
         model.set_data_response(data_response);
+
+        if data_access.is_some() {
+            self.pending_data_access = data_access;
+        }
+
+        let retired = instruction
+            .filter(|_| data_request.is_none()) // core doesn't retire data instruction in same cycle
+            .map(|instruction| Retirement {
+                instruction,
+                data_access: self.pending_data_access.take(),
+            });
 
         model.clock(true);
         if let Some(fault) = model.fault() {
@@ -328,7 +377,7 @@ impl<I: InstructionMemory, D: DataMemory> Platform<I, D> {
                 ),
             ));
         }
-        Ok(())
+        Ok(retired)
     }
 }
 
@@ -405,6 +454,54 @@ mod tests {
         }
 
         assert_eq!(platform.data_memory.read_word(0).unwrap(), Some(7));
+    }
+
+    #[test]
+    fn reports_each_retired_instruction_once() {
+        let instructions = HexInstructionMemory::parse(
+            "00100093\n\
+             00108093\n\
+             00102023\n\
+             00002103\n",
+        )
+        .unwrap();
+        let mut platform = Platform::new(instructions, VecDataMemory::new(4, 0));
+        let mut model = Model::new().unwrap();
+
+        model.reset(true);
+        for _ in 0..2 {
+            platform.cycle(&mut model).unwrap();
+        }
+        model.reset(false);
+
+        let retired: Vec<_> = (0..10)
+            .filter_map(|_| platform.cycle_with_retirement(&mut model).unwrap())
+            .collect();
+        let pcs: Vec<_> = retired
+            .iter()
+            .map(|retirement| retirement.instruction.pc)
+            .collect();
+        let words: Vec<_> = retired
+            .iter()
+            .map(|retirement| retirement.instruction.word)
+            .collect();
+
+        assert_eq!(pcs, [0, 4, 8, 12]);
+        assert_eq!(words, [0x0010_0093, 0x0010_8093, 0x0010_2023, 0x0000_2103]);
+        assert_eq!(
+            retired[2].data_access,
+            Some(super::DataAccessTrace::Write {
+                address: 0,
+                data: 2,
+            })
+        );
+        assert_eq!(
+            retired[3].data_access,
+            Some(super::DataAccessTrace::Read {
+                address: 0,
+                data: 2,
+            })
+        );
     }
 
     #[test]
@@ -609,6 +706,11 @@ mod tests {
                 "00100093\n00200113\n00208463\n06300193\n00302023\n",
                 99,
             ),
+            (
+                "fall-through executes once",
+                "00100093\n00200113\n00208463\n00118193\n00302023\n",
+                1,
+            ),
         ];
 
         for (name, source, expected) in cases {
@@ -650,9 +752,33 @@ mod tests {
              00c02c23\n\
              00d02e23\n\
              02e02023\n\
-             02f02223\n",
-            VecDataMemory::new(40, 0),
-            40,
+             02f02223\n\
+             00943833\n\
+             0084b8b3\n\
+             03002423\n\
+             03102623\n\
+             80044913\n\
+             7ff4c993\n\
+             03202823\n\
+             03302a23\n\
+             01f49a13\n\
+             00441a93\n\
+             03402c23\n\
+             03502e23\n\
+             00849b33\n\
+             00941bb3\n\
+             05602023\n\
+             05702223\n\
+             00945c33\n\
+             0084dcb3\n\
+             05802423\n\
+             05902623\n\
+             8004ed13\n\
+             7ff0ed93\n\
+             05a02823\n\
+             05b02a23\n",
+            VecDataMemory::new(88, 0),
+            88,
         );
 
         let expected = [
@@ -666,6 +792,18 @@ mod tests {
             1,
             0xffff_ffff,
             0xffff_fffe,
+            0,
+            1,
+            0x0000_07ff,
+            0x0000_07fe,
+            0x8000_0000,
+            0xffff_fff0,
+            0x8000_0000,
+            0xffff_fffe,
+            0x7fff_ffff,
+            0,
+            0xffff_f801,
+            0xabcd_e7ff,
         ];
         for (index, expected) in expected.into_iter().enumerate() {
             assert_eq!(

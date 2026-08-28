@@ -12,8 +12,8 @@ use std::{
 use elf::ElfImage;
 use oak_verilator::Model;
 use platform::{
-    AddressSpace, BinaryInstructionMemory, HexInstructionMemory, InstructionMemory, Platform,
-    VecDataMemory,
+    AddressSpace, BinaryInstructionMemory, DataAccessTrace, HexInstructionMemory,
+    InstructionMemory, Platform, VecDataMemory,
 };
 
 const RESET_CYCLES: usize = 2;
@@ -30,6 +30,7 @@ struct Config {
     program: OsString,
     uart: UartMode,
     trace: bool,
+    instruction_trace: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -52,6 +53,7 @@ fn parse_args(args: impl IntoIterator<Item = OsString>) -> io::Result<Config> {
     let mut program = None;
     let mut uart = UartMode::Stdout;
     let mut trace = false;
+    let mut instruction_trace = false;
 
     while let Some(argument) = args.next() {
         match argument.to_str() {
@@ -70,6 +72,7 @@ fn parse_args(args: impl IntoIterator<Item = OsString>) -> io::Result<Config> {
                 };
             }
             Some("--trace") => trace = true,
+            Some("--instruction-trace") => instruction_trace = true,
             Some(option) if option.starts_with('-') => {
                 return Err(invalid_argument(format!("unknown option {option:?}")));
             }
@@ -84,6 +87,7 @@ fn parse_args(args: impl IntoIterator<Item = OsString>) -> io::Result<Config> {
         program: program.ok_or_else(|| invalid_argument("program path is required"))?,
         uart,
         trace,
+        instruction_trace,
     })
 }
 
@@ -139,10 +143,35 @@ fn main() -> io::Result<()> {
     model.reset(false);
     let mut cycle_count = 0u64;
     for _ in 0..=u32::MAX {
-        platform.cycle(&mut model)?;
+        let retired = platform.cycle_with_retirement(&mut model)?;
         cycle_count += 1;
 
-        if let Some(code) = platform.exit_code() {
+        if config.instruction_trace
+            && let Some(retirement) = retired
+        {
+            let instruction = retirement.instruction;
+            eprint!("0x{:08x}: 0x{:08x}", instruction.pc, instruction.word);
+            match retirement.data_access {
+                Some(DataAccessTrace::Read { address, data }) => {
+                    eprint!("  read32 [0x{address:08x}] -> 0x{data:08x} ({data})");
+                }
+                Some(DataAccessTrace::ReadByte { address, data }) => {
+                    eprint!("  read8 [0x{address:08x}] -> 0x{data:02x} ({data})");
+                }
+                Some(DataAccessTrace::Write { address, data }) => {
+                    eprint!("  write32 [0x{address:08x}] <- 0x{data:08x} ({data})");
+                }
+                Some(DataAccessTrace::WriteByte { address, data }) => {
+                    eprint!("  write8 [0x{address:08x}] <- 0x{data:02x} ({data})");
+                }
+                None => {}
+            }
+            eprintln!();
+        }
+
+        if retired.is_some()
+            && let Some(code) = platform.exit_code()
+        {
             eprintln!("simulation exited with code {code}");
             break;
         }
@@ -179,16 +208,19 @@ mod tests {
             "--uart".into(),
             "quiet".into(),
             "--trace".into(),
+            "--instruction-trace".into(),
             "hello.hex".into(),
         ])
         .unwrap();
         assert_eq!(config.uart, UartMode::Quiet);
         assert!(config.trace);
+        assert!(config.instruction_trace);
         assert_eq!(config.program, "hello.hex");
 
         let config = parse_args(["hello.hex".into(), "--uart".into(), "stdout".into()]).unwrap();
         assert_eq!(config.uart, UartMode::Stdout);
         assert!(!config.trace);
+        assert!(!config.instruction_trace);
     }
 
     #[test]
