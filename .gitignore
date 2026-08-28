@@ -1,0 +1,13 @@
+# Rust and Verilator build output
+target/
+obj_dir/
+
+# Simulation traces
+*.vcd
+*.fst
+
+# Native build output
+*.o
+*.obj
+*.exe
+*.pdb

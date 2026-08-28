@@ -1,0 +1,18 @@
+Oak
+
+Oak is an experimental RV32I core implementation in SystemVerilog.
+
+Layout
+
+  rtl/             SystemVerilog implementation
+  sim/             Rust and Verilator simulator and simulated platform
+  tests/programs/  Small instruction-memory fixtures
+
+The simulator adds RAM, MMIO devices, program loading, and execution control
+around Oak, forming a minimal SoC for simulation. Those platform components do
+not yet exist as a separate hardware implementation. The simulator is also the
+primary verification path for Oak. See sim/README for commands and details.
+
+License
+
+Apache-2.0. See the repository LICENSE file.

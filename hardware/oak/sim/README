@@ -1,0 +1,64 @@
+Oak simulator
+
+The simulator runs the Oak processor RTL through Verilator. Rust surrounds the
+core with RAM and memory-mapped devices, forming a minimal SoC inside the
+simulation environment. There is no separate Arcadia SoC implementation yet.
+
+Simulated platform
+
+  Oak processor  RV32I core implemented in SystemVerilog
+  RAM            64 KiB initialized from the loaded program
+  UART           Transmit-only MMIO device
+  Simulator exit MMIO device used by target programs to stop execution
+
+The Rust host also provides program loading, reset and clock control, tracing,
+diagnostics, and the command-line interface. These are simulator services, not
+devices in the simulated SoC.
+
+Requirements
+
+  Rust stable
+  Verilator
+  A C++17 compiler
+
+Set VERILATOR_ROOT to the Verilator share directory if the build cannot locate
+its headers. On MSYS2 UCRT64 this is commonly:
+
+  C:\msys64\ucrt64\share\verilator
+
+Build and test
+
+  cargo test
+
+Run
+
+  cargo run -p oak-sim -- path\to\program.elf
+
+Add --trace to write a VCD waveform to oak.vcd:
+
+  cargo run -p oak-sim -- --trace path\to\program.elf
+
+Supported inputs
+
+  default    ELF32 little-endian RISC-V executable, with or without .elf
+  .bin       Raw binary loaded at address zero
+  .hex       Text containing one hexadecimal instruction word per line
+
+ELF PT_LOAD segments initialize the 64 KiB RAM. The ELF entry point becomes
+the processor reset address.
+
+MMIO
+
+  0x10000000  UART transmit byte
+  0x11000000  Simulator exit; low byte is the exit code
+
+UART bytes are buffered and written to stdout when execution ends. Diagnostics,
+the exit reason, and the cycles/sec metric are written to stderr. Pass
+--uart quiet to discard UART output.
+
+When --trace is enabled, oak.vcd is written in the working directory. Trace
+files are generated output and are ignored by Git.
+
+License
+
+Apache-2.0. See the repository LICENSE file.

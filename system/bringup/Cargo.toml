@@ -1,0 +1,16 @@
+[package]
+name = "bringup"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Bringup firmware for the Oak processor"
+publish = false
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+
+[dependencies]
+ego = { path = "../ego" }

@@ -1,0 +1,63 @@
+Arcadia
+
+                                                      8I
+                                                      8I
+                                                      8I   gg
+                                                      8I   ""
+   ,gggg,gg   ,gggggg,    ,gggg,    ,gggg,gg    ,gggg,8I   gg     ,gggg,gg
+  dP"  "Y8I   dP""""8I   dP"  "Yb  dP"  "Y8I   dP"  "Y8I   88    dP"  "Y8I
+ i8'    ,8I  ,8'    8I  i8'       i8'    ,8I  i8'    ,8I   88   i8'    ,8I
+,d8,   ,d8b,,dP     Y8,,d8,_    _,d8,   ,d8b,,d8,   ,d8b,_,88,_,d8,   ,d8b,
+P"Y8888P"`Y88P      `Y8P""Y8888PPP"Y8888P"`Y8P"Y8888P"`Y88P""Y8P"Y8888P"`Y8
+
+Arcadia is an experimental computer built from the processor upward.
+
+The current implementation starts with Oak, an RV32I processor written in
+SystemVerilog. The Rust and Verilator simulator surrounds Oak with RAM and
+memory-mapped devices, forming a minimal SoC inside the simulation environment.
+There is not yet a separate Arcadia SoC hardware implementation.
+
+The repository contains the processor RTL, simulation environment, target
+support code, and firmware used to bring up the machine.
+
+Repository layout
+
+  hardware/oak
+    Oak RV32I processor RTL and program fixtures.
+
+  hardware/oak/sim
+    Runs Oak and implements simulated RAM, MMIO, program loading, tracing,
+    and execution control.
+
+  system/ego
+    Target-side Rust support for the simulated hardware interfaces.
+
+  system/bringup
+    Bare-metal program ran on Oak and its simulated platform.
+
+Requirements
+
+Rust stable
+riscv32i-unknown-none-elf
+  rustup target add riscv32i-unknown-none-elf
+Verilator
+A C++17 compiler
+
+Build and test the simulator with tracing enabled
+
+  cd hardware/oak/sim
+  cargo run -p oak-sim -- --trace path\to\program
+
+The simulator build requires VERILATOR_ROOT to point to the Verilator share
+directory when it cannot be discovered automatically.
+
+Build the bringup firmware
+
+  cd system/bringup
+  cargo build --release
+
+See the README in each component for implementation-specific details.
+
+License
+
+Licensed under the Apache License, Version 2.0. See LICENSE.

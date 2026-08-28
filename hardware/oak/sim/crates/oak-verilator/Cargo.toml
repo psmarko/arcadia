@@ -1,0 +1,10 @@
+[package]
+name = "oak-verilator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Safe Rust interface to the Verilated Oak model"
+publish = false
+
+[dependencies]
+oak-verilator-sys.workspace = true

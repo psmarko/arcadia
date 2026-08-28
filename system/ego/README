@@ -1,0 +1,8 @@
+Ego
+
+Ego is the minimal target support library for Arcadia firmware.
+It is a no_std Rust library for riscv32i-unknown-none-elf.
+
+License
+
+Apache-2.0. See the repository LICENSE file.

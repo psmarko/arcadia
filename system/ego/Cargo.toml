@@ -1,0 +1,9 @@
+[package]
+name = "ego"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Minimal target support library for Arcadia firmware"
+publish = false
+
+[dependencies]

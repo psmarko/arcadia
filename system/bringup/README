@@ -1,0 +1,19 @@
+Bringup
+
+Bringup is a small no_std RV32I program used to exercise Oak and its simulator.
+
+Build the ELF
+
+  cargo build --release
+
+Build a raw binary
+
+  cargo objcopy --release -- -O binary bringup.bin
+
+The ELF is written to:
+
+  target/riscv32i-unknown-none-elf/release/bringup
+
+License
+
+Apache-2.0. See the repository LICENSE file.
