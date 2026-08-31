@@ -1,0 +1,19 @@
+[package]
+name = "doom-arcadia"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "PureDOOM for baremetal arcadia"
+publish = false
+
+[dependencies]
+ego = { path = "../ego" }
+
+[build-dependencies]
+cc = "1"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
