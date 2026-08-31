@@ -35,6 +35,9 @@ Repository layout
   system/bringup
     Bare-metal program ran on Oak and its simulated platform.
 
+  system/doom
+    Bare-metal PureDOOM port rendered through Oak.
+
 Requirements
 
   Rust stable
@@ -42,6 +45,7 @@ Requirements
     rustup target add riscv32i-unknown-none-elf
   Verilator
   A C++17 compiler
+  Clang (to build Doom)
 
 Build and run the simulator with tracing enabled
 
@@ -55,6 +59,17 @@ Build the bringup firmware
 
   cd system/bringup
   cargo build --release
+
+Run Doom
+
+Initialize the PureDOOM submodule, build the release binary, and
+run it in the Oak simulator:
+
+  git submodule update --init system/doom/vendor/PureDOOM
+  cargo build --release --manifest-path system/doom/Cargo.toml
+  cargo run --release --manifest-path hardware/oak/sim/Cargo.toml -p oak-sim -- system/doom/target/riscv32i-unknown-none-elf/release/doom-arcadia
+
+The simulator opens a framebuffer window once Doom renders its first frame.
 
 See the README in each component for implementation-specific details.
 
