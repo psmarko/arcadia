@@ -2,7 +2,7 @@ ENTRY(_gucci_morty)
 
 MEMORY
 {
-    RAM : ORIGIN = 0x00000000, LENGTH = 64K
+    RAM : ORIGIN = 0x00000000, LENGTH = 16M
 }
 
 SECTIONS
@@ -23,4 +23,9 @@ SECTIONS
     .bss : {
         *(.bss*)
     } > RAM
+
+    . = ALIGN(8);
+    __heap_start = .;
+    __heap_end = ORIGIN(RAM) + LENGTH(RAM) - 16K;
+    __stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }

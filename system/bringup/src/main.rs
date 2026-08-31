@@ -6,7 +6,7 @@ use core::{arch::naked_asm, panic::PanicInfo};
 #[unsafe(naked)]
 #[unsafe(no_mangle)]
 pub extern "C" fn _gucci_morty() -> ! {
-    naked_asm!("addi x2, x0, 2044", "call supreme_jerry");
+    naked_asm!("lui x2, 0x1000", "call supreme_jerry");
 }
 
 static RICK: &str = "Adidas Rick\n";
