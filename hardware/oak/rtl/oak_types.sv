@@ -5,16 +5,25 @@ package oak;
 
     localparam word_t INSTRUCTION_BYTES = 32'd4;
 
-    typedef enum logic [3:0] {
-        ALU_ADD = 4'b0000,
-        ALU_SUB = 4'b0001,
-        ALU_AND = 4'b0010,
-        ALU_OR = 4'b0011,
-        ALU_XOR = 4'b0100,
-        ALU_SLTU = 4'b0101,
-        ALU_SLT = 4'b0110,
-        ALU_SRL = 4'b0111,
-        ALU_SLL = 4'b1000
+    typedef enum logic [4:0] {
+        ALU_ADD = 5'b00000,
+        ALU_SUB = 5'b00001,
+        ALU_AND = 5'b00010,
+        ALU_OR = 5'b00011,
+        ALU_XOR = 5'b00100,
+        ALU_SLTU = 5'b00101,
+        ALU_SLT = 5'b00110,
+        ALU_SRL = 5'b00111,
+        ALU_SLL = 5'b01000,
+        ALU_SRA = 5'b01001,
+        ALU_MUL = 5'b01010,
+        ALU_MULHU = 5'b01011,
+        ALU_MULH = 5'b01100,
+        ALU_DIV = 5'b01101,
+        ALU_REMU = 5'b01110,
+        ALU_REM = 5'b01111,
+        ALU_DIVU = 5'b10000,
+        ALU_MULHSU = 5'b10001
     } alu_op_t;
 
     typedef enum logic [1:0] {
@@ -65,9 +74,13 @@ package oak;
         DATA_WRITE
     } data_operation_t;
 
-    typedef enum logic {
+    typedef enum logic [2:0] {
         DATA_SIZE_WORD,
-        DATA_SIZE_BYTE
+        DATA_SIZE_BYTE,
+        DATA_SIZE_HALF,
+        DATA_SIZE_HALF_UNSIGNED,
+        DATA_SIZE_BYTE_SIGNED,
+        DATA_SIZE_BYTE_UNSIGNED
     } data_size_t;
 
     typedef struct packed {

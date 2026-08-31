@@ -12,6 +12,8 @@ module data_memory (
     output logic bus_request_read,
     output logic bus_request_write,
     output logic bus_request_byte,
+    output logic bus_request_half,
+    output logic bus_request_unsigned,
     output oak::word_t bus_request_address,
     output oak::word_t bus_request_write_data,
     // response
@@ -22,7 +24,9 @@ module data_memory (
     assign bus_request_valid = !reset && enable && request.valid && !response.valid;
     assign bus_request_read = bus_request_valid && request.operation == oak::DATA_READ;
     assign bus_request_write = bus_request_valid && request.operation == oak::DATA_WRITE;
-    assign bus_request_byte = bus_request_valid && request.size == oak::DATA_SIZE_BYTE;
+    assign bus_request_byte = bus_request_valid && request.size inside {oak::DATA_SIZE_BYTE, oak::DATA_SIZE_BYTE_SIGNED, oak::DATA_SIZE_BYTE_UNSIGNED};
+    assign bus_request_half = bus_request_valid && request.size inside {oak::DATA_SIZE_HALF, oak::DATA_SIZE_HALF_UNSIGNED};
+    assign bus_request_unsigned = bus_request_valid && request.size inside {oak::DATA_SIZE_HALF_UNSIGNED, oak::DATA_SIZE_BYTE_UNSIGNED};
     assign bus_request_address = request.address;
     assign bus_request_write_data = request.write_data;
 

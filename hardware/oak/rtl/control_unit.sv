@@ -28,6 +28,38 @@ module control_unit (
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_SUB;
                     end
+                    {7'b0000001, 3'b000}: begin // MUL
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_MUL;
+                    end
+                    {7'b0000001, 3'b001}: begin // MULH
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_MULH;
+                    end
+                    {7'b0000001, 3'b010}: begin // MULHSU
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_MULHSU;
+                    end
+                    {7'b0000001, 3'b011}: begin // MULHU
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_MULHU;
+                    end
+                    {7'b0000001, 3'b100}: begin // DIV
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_DIV;
+                    end
+                    {7'b0000001, 3'b101}: begin // DIVU
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_DIVU;
+                    end
+                    {7'b0000001, 3'b110}: begin // REM
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_REM;
+                    end
+                    {7'b0000001, 3'b111}: begin // REMU
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_REMU;
+                    end
                     {7'b0000000, 3'b001}: begin // SLL
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_SLL;
@@ -56,6 +88,10 @@ module control_unit (
                         control.reg_write = 1'b1;
                         control.alu_op = oak::ALU_SRL;
                     end
+                    {7'b0100000, 3'b101}: begin // SRA
+                        control.reg_write = 1'b1;
+                        control.alu_op = oak::ALU_SRA;
+                    end
                     default: control.illegal_instruction = 1'b1;
                 endcase
             end
@@ -78,6 +114,12 @@ module control_unit (
                             default: control.illegal_instruction = 1'b1;
                         endcase
                     end
+                    3'b010: begin // SLTI
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.alu_op = oak::ALU_SLT;
+                        control.immediate_format = oak::IMM_I;
+                    end
                     3'b011: begin // SLTIU
                         control.reg_write = 1'b1;
                         control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
@@ -90,12 +132,18 @@ module control_unit (
                         control.alu_op = oak::ALU_XOR;
                         control.immediate_format = oak::IMM_I;
                     end
-                    3'b101: begin // SRLI
+                    3'b101: begin // SRLI/SRAI
                         case (funct7)
                             7'b0000000: begin
                                 control.reg_write = 1'b1;
                                 control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
                                 control.alu_op = oak::ALU_SRL;
+                                control.immediate_format = oak::IMM_I;
+                            end
+                            7'b0100000: begin
+                                control.reg_write = 1'b1;
+                                control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                                control.alu_op = oak::ALU_SRA;
                                 control.immediate_format = oak::IMM_I;
                             end
                             default: control.illegal_instruction = 1'b1;
@@ -118,6 +166,26 @@ module control_unit (
             end
             7'b0000011: begin // loads
                 case (funct3)
+                    3'b000: begin // LB
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.data_access = 1'b1;
+                        control.data_operation = oak::DATA_READ;
+                        control.data_size = oak::DATA_SIZE_BYTE_SIGNED;
+                        control.alu_op = oak::ALU_ADD;
+                        control.immediate_format = oak::IMM_I;
+                        control.writeback_source = oak::WRITEBACK_DATA;
+                    end
+                    3'b001: begin // LH
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.data_access = 1'b1;
+                        control.data_operation = oak::DATA_READ;
+                        control.data_size = oak::DATA_SIZE_HALF;
+                        control.alu_op = oak::ALU_ADD;
+                        control.immediate_format = oak::IMM_I;
+                        control.writeback_source = oak::WRITEBACK_DATA;
+                    end
                     3'b010: begin // LW
                         control.reg_write = 1'b1;
                         control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
@@ -132,7 +200,17 @@ module control_unit (
                         control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
                         control.data_access = 1'b1;
                         control.data_operation = oak::DATA_READ;
-                        control.data_size = oak::DATA_SIZE_BYTE;
+                        control.data_size = oak::DATA_SIZE_BYTE_UNSIGNED;
+                        control.alu_op = oak::ALU_ADD;
+                        control.immediate_format = oak::IMM_I;
+                        control.writeback_source = oak::WRITEBACK_DATA;
+                    end
+                    3'b101: begin // LHU
+                        control.reg_write = 1'b1;
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.data_access = 1'b1;
+                        control.data_operation = oak::DATA_READ;
+                        control.data_size = oak::DATA_SIZE_HALF_UNSIGNED;
                         control.alu_op = oak::ALU_ADD;
                         control.immediate_format = oak::IMM_I;
                         control.writeback_source = oak::WRITEBACK_DATA;
@@ -147,6 +225,14 @@ module control_unit (
                         control.data_access = 1'b1;
                         control.data_operation = oak::DATA_WRITE;
                         control.data_size = oak::DATA_SIZE_BYTE;
+                        control.alu_op = oak::ALU_ADD;
+                        control.immediate_format = oak::IMM_S;
+                    end
+                    3'b001: begin // SH
+                        control.alu_op2_source = oak::ALU_OP2_IMMEDIATE;
+                        control.data_access = 1'b1;
+                        control.data_operation = oak::DATA_WRITE;
+                        control.data_size = oak::DATA_SIZE_HALF;
                         control.alu_op = oak::ALU_ADD;
                         control.immediate_format = oak::IMM_S;
                     end

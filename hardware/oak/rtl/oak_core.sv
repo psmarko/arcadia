@@ -18,6 +18,8 @@ module oak_core (
     output logic dmem_request_read,
     output logic dmem_request_write,
     output logic dmem_request_byte,
+    output logic dmem_request_half,
+    output logic dmem_request_unsigned,
     output oak::word_t dmem_request_address,
     output oak::word_t dmem_request_write_data,
     // response
@@ -128,6 +130,8 @@ module oak_core (
         .bus_request_read(dmem_request_read),
         .bus_request_write(dmem_request_write),
         .bus_request_byte(dmem_request_byte),
+        .bus_request_half(dmem_request_half),
+        .bus_request_unsigned(dmem_request_unsigned),
         .bus_request_address(dmem_request_address),
         .bus_request_write_data(dmem_request_write_data),
         .bus_response_valid(dmem_response_valid),
