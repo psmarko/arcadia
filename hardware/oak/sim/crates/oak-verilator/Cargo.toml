@@ -6,5 +6,8 @@ license.workspace = true
 description = "Safe Rust interface to the Verilated Oak model"
 publish = false
 
+[features]
+vcd = ["oak-verilator-sys/vcd"]
+
 [dependencies]
 oak-verilator-sys.workspace = true

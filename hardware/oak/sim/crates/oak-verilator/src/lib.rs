@@ -23,8 +23,12 @@ pub struct CoreFault {
 pub enum DataRequest {
     Read { address: u32 },
     ReadByte { address: u32 },
+    ReadByteSigned { address: u32 },
+    ReadHalf { address: u32 },
+    ReadHalfUnsigned { address: u32 },
     Write { address: u32, data: u32 },
     WriteByte { address: u32, data: u8 },
+    WriteHalf { address: u32, data: u16 },
 }
 
 pub struct Model {
@@ -88,21 +92,39 @@ impl Model {
         let read = unsafe { sys::oak_model_data_request_read(self.raw.as_ptr()) } != 0;
         let write = unsafe { sys::oak_model_data_request_write(self.raw.as_ptr()) } != 0;
         let byte = unsafe { sys::oak_model_data_request_byte(self.raw.as_ptr()) } != 0;
+        let half = unsafe { sys::oak_model_data_request_half(self.raw.as_ptr()) } != 0;
+        let unsigned = unsafe { sys::oak_model_data_request_unsigned(self.raw.as_ptr()) } != 0;
+
+        let data = unsafe { sys::oak_model_data_request_write_data(self.raw.as_ptr()) };
 
         match (read, write) {
             (true, false) => {
                 if byte {
-                    Some(DataRequest::ReadByte { address })
+                    if unsigned {
+                        Some(DataRequest::ReadByte { address })
+                    } else {
+                        Some(DataRequest::ReadByteSigned { address })
+                    }
+                } else if half {
+                    if unsigned {
+                        Some(DataRequest::ReadHalfUnsigned { address })
+                    } else {
+                        Some(DataRequest::ReadHalf { address })
+                    }
                 } else {
                     Some(DataRequest::Read { address })
                 }
             }
             (false, true) => {
-                let data = unsafe { sys::oak_model_data_request_write_data(self.raw.as_ptr()) };
                 if byte {
                     Some(DataRequest::WriteByte {
                         address,
                         data: data as u8,
+                    })
+                } else if half {
+                    Some(DataRequest::WriteHalf {
+                        address,
+                        data: data as u16,
                     })
                 } else {
                     Some(DataRequest::Write { address, data })
@@ -117,25 +139,20 @@ impl Model {
         unsafe { sys::oak_model_set_data_response(self.raw.as_ptr(), valid, data) };
     }
 
-    /// Drive and evaluate one clock phase, dump an active trace, and advance
-    /// simulation time by one unit.
     pub fn clock(&mut self, high: bool) {
-        unsafe {
-            sys::oak_model_clock(self.raw.as_ptr(), high.into());
-            sys::oak_model_trace_dump(self.raw.as_ptr());
-            sys::oak_model_time_inc(self.raw.as_ptr(), 1);
-        }
+        unsafe { sys::oak_model_clock(self.raw.as_ptr(), high.into()) };
     }
 
-    pub fn open_vcd(&mut self, path: impl AsRef<Path>, depth: u32) -> io::Result<()> {
-        let depth = i32::try_from(depth)
-            .ok()
-            .filter(|depth| *depth > 0)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid trace depth"))?;
+    pub fn open_vcd(&mut self, path: impl AsRef<Path>) -> io::Result<()> {
+        if !cfg!(feature = "vcd") {
+            return Err(io::Error::other(
+                "VCD tracing is not compiled in; rebuild with --features vcd",
+            ));
+        }
+
         let path = CString::new(path.as_ref().to_string_lossy().as_bytes())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "invalid trace path"))?;
-
-        let opened = unsafe { sys::oak_model_trace_open(self.raw.as_ptr(), path.as_ptr(), depth) };
+        let opened = unsafe { sys::oak_model_trace_open(self.raw.as_ptr(), path.as_ptr()) };
         if opened == 0 {
             Err(io::Error::other("failed to open VCD trace"))
         } else {
@@ -151,7 +168,6 @@ impl Model {
 impl Drop for Model {
     fn drop(&mut self) {
         unsafe {
-            sys::oak_model_trace_dump(self.raw.as_ptr());
             sys::oak_model_trace_close(self.raw.as_ptr());
             sys::oak_model_free(self.raw.as_ptr());
         }

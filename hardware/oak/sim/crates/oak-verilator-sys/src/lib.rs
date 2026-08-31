@@ -23,15 +23,11 @@ unsafe extern "C" {
     pub fn oak_model_data_request_read(model: *const OakModel) -> u8;
     pub fn oak_model_data_request_write(model: *const OakModel) -> u8;
     pub fn oak_model_data_request_byte(model: *const OakModel) -> u8;
+    pub fn oak_model_data_request_half(model: *const OakModel) -> u8;
+    pub fn oak_model_data_request_unsigned(model: *const OakModel) -> u8;
     pub fn oak_model_data_request_address(model: *const OakModel) -> u32;
     pub fn oak_model_data_request_write_data(model: *const OakModel) -> u32;
     pub fn oak_model_set_data_response(model: *mut OakModel, valid: u8, data: u32);
-    pub fn oak_model_trace_open(
-        model: *mut OakModel,
-        path: *const std::ffi::c_char,
-        depth: std::ffi::c_int,
-    ) -> u8;
-    pub fn oak_model_trace_dump(model: *mut OakModel);
-    pub fn oak_model_time_inc(model: *mut OakModel, amount: u64);
+    pub fn oak_model_trace_open(model: *mut OakModel, path: *const std::ffi::c_char) -> u8;
     pub fn oak_model_trace_close(model: *mut OakModel);
 }

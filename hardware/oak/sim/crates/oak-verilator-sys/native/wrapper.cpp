@@ -1,24 +1,29 @@
 #include "wrapper.h"
-
 #include "VOak.h"
 #include "verilated.h"
-#include "verilated_vcd_c.h"
 
+#ifdef OAK_VCD_TRACE
+#include "verilated_vcd_c.h"
 #include <optional>
+#endif
 
 struct OakModel {
     VerilatedContext context;
     VOak model;
+#ifdef OAK_VCD_TRACE
     std::optional<VerilatedVcdC> trace;
+#endif
 
     OakModel() : context(), model(&context, "oak") {
         model.reset_address = 0;
     }
 
     ~OakModel() {
+#ifdef OAK_VCD_TRACE
         if (trace) {
             trace->close();
         }
+#endif
         model.final();
     }
 };
@@ -42,6 +47,12 @@ void oak_model_clock(OakModel* model, uint8_t value) {
 
     model->model.clock = value != 0;
     model->model.eval();
+#ifdef OAK_VCD_TRACE
+    if (model->trace) {
+        model->trace->dump(model->context.time());
+        model->context.timeInc(1);
+    }
+#endif
 }
 
 void oak_model_reset(OakModel* model, uint8_t value) {
@@ -115,6 +126,14 @@ uint8_t oak_model_data_request_byte(const OakModel* model) {
     return model != nullptr && model->model.dmem_request_byte != 0;
 }
 
+uint8_t oak_model_data_request_half(const OakModel* model) {
+    return model != nullptr && model->model.dmem_request_half != 0;
+}
+
+uint8_t oak_model_data_request_unsigned(const OakModel* model) {
+    return model != nullptr && model->model.dmem_request_unsigned != 0;
+}
+
 uint32_t oak_model_data_request_address(const OakModel* model) {
     return model != nullptr ? model->model.dmem_request_address : 0;
 }
@@ -130,14 +149,15 @@ void oak_model_set_data_response(OakModel* model, uint8_t valid, uint32_t data) 
     }
 }
 
-uint8_t oak_model_trace_open(OakModel* model, const char* path, int32_t depth) {
-    if (model == nullptr || path == nullptr || depth < 1 || model->trace) {
+uint8_t oak_model_trace_open(OakModel* model, const char* path) {
+#ifdef OAK_VCD_TRACE
+    if (model == nullptr || path == nullptr || model->trace) {
         return 0;
     }
 
     model->context.traceEverOn(true);
     model->trace.emplace();
-    model->model.trace(&*model->trace, depth);
+    model->model.trace(&*model->trace, 1);
     model->trace->open(path);
 
     if (!model->trace->isOpen()) {
@@ -146,23 +166,16 @@ uint8_t oak_model_trace_open(OakModel* model, const char* path, int32_t depth) {
     }
 
     return 1;
-}
-
-void oak_model_trace_dump(OakModel* model) {
-    if (model != nullptr && model->trace) {
-        model->trace->dump(model->context.time());
-    }
-}
-
-void oak_model_time_inc(OakModel* model, uint64_t amount) {
-    if (model != nullptr) {
-        model->context.timeInc(amount);
-    }
+#else
+    return 0;
+#endif
 }
 
 void oak_model_trace_close(OakModel* model) {
+#ifdef OAK_VCD_TRACE
     if (model != nullptr && model->trace) {
         model->trace->close();
         model->trace.reset();
     }
+#endif
 }

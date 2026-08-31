@@ -6,6 +6,10 @@ license.workspace = true
 description = "Host-side simulator for the Verilated Oak model"
 publish = false
 
+[features]
+vcd = ["oak-verilator/vcd"]
+
 [dependencies]
 elf = "0.8.0"
+minifb = "0.28.0"
 oak-verilator.workspace = true

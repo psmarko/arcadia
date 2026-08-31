@@ -37,16 +37,16 @@ Repository layout
 
 Requirements
 
-Rust stable
-riscv32i-unknown-none-elf
-  rustup target add riscv32i-unknown-none-elf
-Verilator
-A C++17 compiler
+  Rust stable
+  riscv32i-unknown-none-elf
+    rustup target add riscv32i-unknown-none-elf
+  Verilator
+  A C++17 compiler
 
-Build and test the simulator with tracing enabled
+Build and run the simulator with tracing enabled
 
   cd hardware/oak/sim
-  cargo run -p oak-sim -- --trace path\to\program
+  cargo run -p oak-sim --features vcd -- --trace path\to\program
 
 The simulator build requires VERILATOR_ROOT to point to the Verilator share
 directory when it cannot be discovered automatically.

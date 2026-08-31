@@ -28,14 +28,13 @@ uint8_t oak_model_data_request_valid(const OakModel* model);
 uint8_t oak_model_data_request_read(const OakModel* model);
 uint8_t oak_model_data_request_write(const OakModel* model);
 uint8_t oak_model_data_request_byte(const OakModel* model);
+uint8_t oak_model_data_request_half(const OakModel* model);
+uint8_t oak_model_data_request_unsigned(const OakModel* model);
 uint32_t oak_model_data_request_address(const OakModel* model);
 uint32_t oak_model_data_request_write_data(const OakModel* model);
 void oak_model_set_data_response(OakModel* model, uint8_t valid, uint32_t data);
 
-// VCD tracing
-uint8_t oak_model_trace_open(OakModel* model, const char* path, int32_t depth);
-void oak_model_trace_dump(OakModel* model);
-void oak_model_time_inc(OakModel* model, uint64_t amount);
+uint8_t oak_model_trace_open(OakModel* model, const char* path);
 void oak_model_trace_close(OakModel* model);
 
 #ifdef __cplusplus

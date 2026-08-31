@@ -7,8 +7,9 @@ simulation environment. There is no separate Arcadia SoC implementation yet.
 Simulated platform
 
   Oak processor  RV32I core implemented in SystemVerilog
-  RAM            64 KiB initialized from the loaded program
+  RAM            16 MiB initialized from the loaded program
   UART           Transmit-only MMIO device
+  Framebuffer    320x200 32-bit color display backed by a minifb window
   Simulator exit MMIO device used by target programs to stop execution
 
 The Rust host also provides program loading, reset and clock control, tracing,
@@ -34,11 +35,13 @@ Run
 
   cargo run -p oak-sim -- path\to\program.elf
 
-Add --trace to write a VCD waveform to oak.vcd:
+VCD support is excluded from the default build. Build with the `vcd` feature and
+pass --trace to write a waveform to oak.vcd:
 
-  cargo run -p oak-sim -- --trace path\to\program.elf
+  cargo run -p oak-sim --features vcd -- --trace path\to\program.elf
 
-Add --instruction-trace to write one line per retired instruction to stderr.
+
+Add --instruction-trace to write one line per retired instruction.
 Each line contains the instruction PC and raw 32-bit word:
 
   cargo run -p oak-sim -- --instruction-trace path\to\program.elf
@@ -49,23 +52,29 @@ Each line contains the instruction PC and raw 32-bit word:
 Completed loads and stores append their width, address, and transferred value
 to the instruction line.
 
+Add `--speed` to print the core's current simulation throughput:
+
+  core speed: 1250000 cycles/sec
+
 Supported inputs
 
   default    ELF32 little-endian RISC-V executable, with or without .elf
   .bin       Raw binary loaded at address zero
   .hex       Text containing one hexadecimal instruction word per line
 
-ELF PT_LOAD segments initialize the 64 KiB RAM. The ELF entry point becomes
+ELF PT_LOAD segments initialize the 16 MiB RAM. The ELF entry point becomes
 the processor reset address.
 
 MMIO
 
   0x10000000  UART transmit byte
   0x11000000  Simulator exit; low byte is the exit code
+  0x12000000  Read-only 32-bit simulated core-cycle counter
+  0x20000000  Framebuffer start (320x200, 32-bit 0x00RRGGBB pixels)
 
-UART bytes are buffered and written to stdout when execution ends. Diagnostics,
-the exit reason, and the cycles/sec metric are written to stderr. Pass
---uart quiet to discard UART output.
+Pass `--uart stream` to flush UART bytes to the terminal as the simulation
+runs, or `--uart quiet` to discard them. `--uart dump` is the default and
+dumps UART bytes to the terminal once the simulation ends.
 
 When --trace is enabled, oak.vcd is written in the working directory. Trace
 files are generated output and are ignored by Git.

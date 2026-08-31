@@ -6,6 +6,9 @@ license.workspace = true
 description = "Native bindings for the Verilated Oak model"
 publish = false
 
+[features]
+vcd = []
+
 [dependencies]
 
 [build-dependencies]

@@ -10,6 +10,7 @@ fn main() {
 
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("cargo didnt provide OUT_DIR"));
     let verilated_dir = out_dir.join("verilated");
+    let vcd = env::var_os("CARGO_FEATURE_VCD").is_some();
 
     let src_dir = Path::new("../../../rtl");
     let sources = [
@@ -27,7 +28,10 @@ fn main() {
 
     println!("cargo:rerun-if-changed={}", src_dir.display());
 
-    std::fs::create_dir_all(&verilated_dir).expect("msg");
+    if verilated_dir.exists() {
+        fs::remove_dir_all(&verilated_dir).expect("failed to clear generated Verilator sources");
+    }
+    fs::create_dir_all(&verilated_dir).expect("failed to create Verilator output directory");
 
     // TODO:
     let verilator = if cfg!(windows) {
@@ -37,10 +41,14 @@ fn main() {
     };
 
     // generate model
-    let status = Command::new(verilator)
+    let mut verilator_command = Command::new(verilator);
+    if vcd {
+        verilator_command.arg("--trace-vcd");
+    }
+    let status = verilator_command
         .args([
-            "--cc",
-            "--trace-vcd",
+            "-cc",
+            "-O3",
             "--top-module",
             "oak_core",
             "--prefix",
@@ -65,14 +73,20 @@ fn main() {
     build
         .cpp(true)
         .std("c++17")
+        .opt_level(3)
         .define("VL_TIME_CONTEXT", None)
         .flag_if_supported("/EHsc")
         .include(&verilated_dir)
         .include(&include_dir)
         .file("native/wrapper.cpp")
         .file(include_dir.join("verilated.cpp"))
-        .file(include_dir.join("verilated_threads.cpp"))
-        .file(include_dir.join("verilated_vcd_c.cpp"));
+        .file(include_dir.join("verilated_threads.cpp"));
+
+    if vcd {
+        build
+            .define("OAK_VCD_TRACE", None)
+            .file(include_dir.join("verilated_vcd_c.cpp"));
+    }
 
     for entry in fs::read_dir(verilated_dir).unwrap() {
         let path = entry.unwrap().path();
