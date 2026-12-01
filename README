@@ -66,7 +66,11 @@ Initialize the PureDOOM submodule, build the release binary, and
 run it in the Oak simulator:
 
   git submodule update --init system/doom/vendor/PureDOOM
-  cargo build --release --manifest-path system/doom/Cargo.toml
+
+  cd system/doom
+  cargo build --release
+  cd ../..
+  
   cargo run --release --manifest-path hardware/oak/sim/Cargo.toml -p oak-sim -- system/doom/target/riscv32i-unknown-none-elf/release/doom-arcadia
 
 The simulator opens a framebuffer window once Doom renders its first frame.
